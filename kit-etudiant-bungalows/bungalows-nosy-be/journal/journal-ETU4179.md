@@ -18,7 +18,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |18/12 11h48|1 | Ajout du contrôle de disponibilité (R2)|`674eb21 | | |
+| 1 | 18/12 12h00 | 1 | Ajout du contrôle de disponibilité (R2) | `674eb21` | Ylang 14→16 jan : refusé ; Ylang 16→18 jan : accepté | Chevauchement testé sur les 4 cas du tableau |
 | 2 | | | | | | |
 | 3 | | | | | | |
 
