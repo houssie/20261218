@@ -76,6 +76,36 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
+    $erreurs = ValidationDates::verifierArriveeNonPassee($saisie['arrivee'], jourDuFormulaire());
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $erreurs = ValidationDates::verifierDepartApresArrivee($saisie['arrivee'], $saisie['depart']);
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
     page([
         'saisie' => $saisie,
         'resultat' => [
