@@ -45,10 +45,10 @@ La disponibilité R2 et la réservation sécurisée R9/R15 sont réalisées par 
 
 ## R4 — Durée et adultes
 
-- [ ] Refuser une demande sans adulte
-- [ ] Calculer le nombre de nuits
-- [ ] Refuser un séjour de plus de 30 nuits
-- [ ] Regrouper les erreurs de durée, d’adulte et de capacité si nécessaire
+- [x] Refuser une demande sans adulte
+- [x] Calculer le nombre de nuits
+- [x] Refuser un séjour de plus de 30 nuits
+- [x] Regrouper les erreurs de durée, d’adulte et de capacité si nécessaire
 
 ## Route `/devis`
 
