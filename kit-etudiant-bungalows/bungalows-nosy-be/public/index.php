@@ -7,6 +7,7 @@ require __DIR__ . '/../vendor/autoload.php';
 use Bungalows\Base;
 use Bungalows\ValidationDates;
 use Bungalows\Disponibilite;
+use Bungalows\ValidationCapacite;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -63,11 +64,6 @@ Flight::route('GET /', fn () => page());
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
     $erreurs = ValidationDates::verifierDatesReelles($saisie['arrivee'], $saisie['depart']);
-    $libre = Disponibilite::estDisponible($db, $idBungalow, $arrivee, $depart);
-
-    if (!$libre) {
-    $erreurs[] = 'Bungalow indisponible pour ces dates.';
-}
 
     if ($erreurs !== []) {
         page([
@@ -104,6 +100,64 @@ Flight::route('POST /devis', function (): void {
             'saisie' => $saisie,
             'resultat' => [
                 'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $db = Base::ouvrir();
+    $bungalow = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
+    $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
+    $bungalow->execute();
+    $capacite = $bungalow->fetchColumn();
+
+    if ($capacite === false) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Le bungalow demandé n’existe pas.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $erreurs = ValidationCapacite::verifier(
+        $saisie['adultes'],
+        $saisie['enfants'],
+        (int) $capacite
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $libre = Disponibilite::estDisponible(
+        $db,
+        $saisie['id_bungalow'],
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if (!$libre) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Bungalow indisponible pour ces dates.'],
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
