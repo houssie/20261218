@@ -1,45 +1,34 @@
 # Journal de bord individuel
 
-**Nom et prénom :**RAKOTOMANGA Mialy Steeven
-**Numéro étudiant :** ETU004112
-**Binôme avec :** DUPONT Housenna (ETU004179)
-
-## Mode d'emploi
-
-1. Copiez ce modèle sous le nom `journal-ETU` suivi de **votre** numéro, par exemple `journal/journal-ETU1234.md`. Chaque personne du binôme tient **son propre** journal : deux fichiers, aucun conflit à la fusion.
-2. Remplissez-le **au fil du travail**, une ligne par commit important (au moins un par tâche, et un par relecture croisée).
-3. Le hash s'obtient avec `git log --oneline` : recopiez les 7 premiers caractères du commit qui contient le travail décrit. Il n'est connu qu'après le commit : ajoutez-le au journal, puis validez le journal dans le commit suivant.
-4. Validez et poussez le fichier avec le reste (`git push`) : il fait partie du dépôt public.
-
-Messages de commit : une phrase courte en français, à l'infinitif ou au nom. Exemple : `Ajout du contrôle de capacité`.
+**Nom et prénom :** RAKOTOMANGA Mialy Steeven  
+**Numéro étudiant :** ETU004112  
+**Binôme avec :** DUPONT Houssena (ETU004179)
 
 ## Journal
 
-| N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
+| N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d’essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
-| 0 |18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |18/12 11h54 | 1 |R1- Validation des dates|794534b|Tout es bien||
-| 2 |18/12 12h21 | 1 |R3- Validation de capaciter |9676336 | | |
-| 3 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
-| 4 |18/12 13h10 | 2 |R5- Saisons         |dcfdb66 | | |
-| 5 |18/12 13h36 | 1 |R6- weekend-prixnuit |29d7b83 | | |
-| 6 |18/12 12h39 | 1 |R7- Duree nuits miniamal |29d7b83 | | |
-
+| 1 | 18/12 11h55 | 1 | R1 — Validation des dates | `794534b` | Date invalide, arrivée passée, arrivée le jour même, départ égal ou antérieur | Validation progressive des dates ajoutée dans `ValidationDates` |
+| 2 | 18/12 12h20 | 1 | R3 — Validation de la capacité | `9676336` | Vanille 2 adultes / 1 enfant refusé ; Vanille 2 adultes / 4 enfants accepté | Arrondi supérieur appliqué pour les enfants |
+| 3 | 18/12 12h29 | 1 | R4 — Adultes et durée maximale | `04822ac` | Aucun adulte refusé ; 30 nuits accepté ; 31 nuits refusé | Les erreurs adulte et capacité peuvent se cumuler |
+| 4 | 18/12 13h10 | 2 | R5 — Détermination des saisons | `dcfdb66` | Bornes du 5 janvier, 1er mai, 15 juillet, 15 septembre et 15 décembre | Coefficients 100 %, 120 % et 150 % vérifiés |
+| 5 | 18/12 13h33 | 2 | R6 — Week-end et prix d’une nuit | `29d7b83` | 4 février : 180 000 Ar ; 5 février : 216 000 Ar ; 16 juillet : 324 000 Ar | Prix calculé avec saison et majoration du vendredi/samedi |
+| 6 | 18/12 13h37 | 2 | R7 — Durée minimale du séjour | `b529885` | Noël : 5 nuits minimum ; haute saison : 3 nuits minimum ; séjour normal accepté | Le départ est exclu du nombre de nuits |
 
 ## Relectures croisées
 
-À la fin de chaque niveau, relisez le code de votre binôme et notez ici une remarque.
+À la fin de chaque niveau, relire le code du binôme et noter une remarque vérifiable.
 
-| Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
+| Niveau | Hash relu | Remarque faite à l’autre | Suite donnée (hash) |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | À compléter | À compléter après ma relecture du code R2 | À compléter |
+| 2 | À compléter | À compléter | À compléter |
+| 3 | À compléter | À compléter | À compléter |
 
 ## Étiquettes de fin de niveau posées par moi
 
 | Niveau | Étiquette Git | Hash |
 |---|---|---|
-| 1 | `niveau-1` | |
-| 2 | `niveau-2` | |
-| 3 | `niveau-3` | |
+| 1 | `niveau1` | `ff1b02f` |
+| 2 | `niveau-2` | À créer après la fin du niveau 2 |
+| 3 | `niveau-3` | À créer après la fin du niveau 3 |
