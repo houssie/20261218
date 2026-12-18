@@ -1,8 +1,8 @@
 # Journal de bord individuel
 
-**Nom et prénom :** NOM Prénom
-**Numéro étudiant :** ETU0000
-**Binôme avec :** NOM Prénom (ETU0000)
+**Nom et prénom :** DUPONT Houssena
+**Numéro étudiant :** ETU4179
+**Binôme avec :**  RAKOTOMANGA Mialy Steeven(ETU4112)
 
 ## Mode d'emploi
 
