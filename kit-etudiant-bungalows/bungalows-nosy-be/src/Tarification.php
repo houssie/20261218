@@ -71,4 +71,46 @@ final class Tarification
 
         return false;
     }
+
+    /** Indique si le séjour contient au moins une nuit de haute saison. */
+    public static function contientNuitHauteSaison(string $arrivee, string $depart): bool
+    {
+        foreach (Dates::nuits($arrivee, $depart) as $nuit) {
+            if (self::coefficientSaison($nuit) === 150) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Retourne le nombre minimal de nuits exigé par le séjour. */
+    public static function dureeMinimale(string $arrivee, string $depart): int
+    {
+        if (self::contientNuitDeNoel($arrivee, $depart)) {
+            return 5;
+        }
+
+        if (self::contientNuitHauteSaison($arrivee, $depart)) {
+            return 3;
+        }
+
+        return 1;
+    }
+
+    /** Retourne un refus si le séjour est plus court que sa durée minimale. */
+    public static function verifierDureeMinimale(string $arrivee, string $depart): array
+    {
+        $nuits = Dates::ecartJours($arrivee, $depart);
+        $minimum = self::dureeMinimale($arrivee, $depart);
+
+        if ($nuits < $minimum) {
+            return [sprintf(
+                'Séjour trop court : %d nuit(s) minimum sont nécessaires.',
+                $minimum
+            )];
+        }
+
+        return [];
+    }
 }

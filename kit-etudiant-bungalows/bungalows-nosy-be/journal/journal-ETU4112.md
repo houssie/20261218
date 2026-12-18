@@ -22,7 +22,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 2 |18/12 12h21 | 1 |R3 — Validation de capaciter |9676336 | | |
 | 3 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
 | 4 |18/12 13h10 | 2 |R5 — Saisons         |dcfdb66 | | |
-| 5 |18/12 12h32 | 1 |R5- Duree et adultes |04822ac | | |
+| 5 |18/12 12h32 | 1 |R6- weekend-prixnuit |29d7b83 | | |
 | 6 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
 | 7 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
 | 8 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |

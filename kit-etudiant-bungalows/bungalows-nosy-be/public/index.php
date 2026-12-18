@@ -138,6 +138,24 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
+    $erreurs = Tarification::verifierDureeMinimale(
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
     $db = Base::ouvrir();
     $bungalow = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
     $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
