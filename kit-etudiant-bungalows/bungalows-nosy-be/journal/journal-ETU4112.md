@@ -18,16 +18,13 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 |18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |18/12 11h54 | 1 |R1 — Validation des dates|794534b|Tout es bien||
-| 2 |18/12 12h21 | 1 |R3 — Validation de capaciter |9676336 | | |
+| 1 |18/12 11h54 | 1 |R1- Validation des dates|794534b|Tout es bien||
+| 2 |18/12 12h21 | 1 |R3- Validation de capaciter |9676336 | | |
 | 3 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
-| 4 |18/12 13h10 | 2 |R5 — Saisons         |dcfdb66 | | |
-| 5 |18/12 12h32 | 1 |R6- weekend-prixnuit |29d7b83 | | |
-| 6 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
-| 7 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
-| 8 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
-| 9 |18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
-| 10|18/12 12h32 | 1 |R4- Duree et adultes |04822ac | | |
+| 4 |18/12 13h10 | 2 |R5- Saisons         |dcfdb66 | | |
+| 5 |18/12 13h36 | 1 |R6- weekend-prixnuit |29d7b83 | | |
+| 6 |18/12 12h39 | 1 |R7- Duree nuits miniamal |29d7b83 | | |
+
 
 ## Relectures croisées
 
