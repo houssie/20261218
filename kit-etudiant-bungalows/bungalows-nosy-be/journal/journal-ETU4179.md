@@ -20,7 +20,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 | 18/12 13h00 | 1 | Contrôle de disponibilité (R2) après validations R1/R3/R4 | `b937746` | Ylang 14-16 jan occupé ; 16-18 jan libre ; Vanille fermeture OK | Chevauchement et bornes de fermeture validés |
 | 2 | 18/12 13h15 | 1 | Correction : disponibilité vérifiée après les validations R1/R3/R4 (R2) | `b937746` | Les refus s'affichent dans le bon ordre : dates, passé, départ, durée, adulte, capacité, puis disponibilité | La disponibilité n'est plus appelée deux fois |
-| 3 | 18/12 14h00 | 2 | Calcul du devis : remise longue durée (R8), taxe et acompte (R11, R12) | `47623a5` | Exemple A 3 nuits 612000 ; B 7 nuits 1332000 net 1198800 ; F 14 nuits 3700000 net 3145000 | Remise 15% à partir de 14 nuits, taxe 2000 Ar/adulte/nuit sur 7 nuits max |
+| 3 | 18/12 14h00 | 2 | Calcul du devis : remise longue durée (R8), fidélité (R9), non-cumul (R10), taxe (R11), acompte (R12) | `47623a5` | Exemples A, B, C, D, D2, E, F, G : tous OK | Remise 15% à partir de 14 nuits, fidélité 5/8% sauf haute saison, non-cumul |
 
 ## Relectures croisées
 
@@ -29,7 +29,9 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
 |---|---|---|---|
 | 1 | | Dates, capacité et durée bien séparées ; la capacité utilise intdiv($enfants+1, 2) pour l'arrondi supérieur | |
-| 2 | | | |
+| 2 | `b529885` | Saisons, week-end, séjour minimal bien implémentés dans Tarification ; borne Noël 24 déc-1er jan inclusive respectée | `47623a5` |
+| 3 | `47623a5` | Tarification, Devis et route /devis complets ; R8-R12 validés | `47623a5` |
+| 3 | | | |
 | 3 | | | |
 
 ## Étiquettes de fin de niveau posées par moi
