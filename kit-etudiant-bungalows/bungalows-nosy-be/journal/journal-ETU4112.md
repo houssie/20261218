@@ -19,8 +19,8 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 |---|---|---|---|---|---|---|
 | 0 |18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 |18/12 11h54 |1 |R1 — Validation des dates|794534b|Tout es bien||
-| 2 |18/12 12h21 |1 |R1 — Validation de capaciter |9676336 | | |
-| 3 | | | | | | |
+| 2 |18/12 12h21 |1 |R3 — Validation de capaciter |9676336 | | |
+| 3 | | 1|R4- Duree et adultes |04822ac | | |
 
 ## Relectures croisées
 
