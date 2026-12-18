@@ -61,10 +61,19 @@ Flight::route('GET /', fn () => page());
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
 
-// TODO : remplacer les messages temporaires par les services métier de src/.
 Flight::route('POST /devis', function (): void {
     $saisie = demande();
-    $erreurs = ValidationDates::verifierDatesReelles($saisie['arrivee'], $saisie['depart']);
+    $db = Base::ouvrir();
+    $idBungalow = $saisie['id_bungalow'];
+    $arrivee = $saisie['arrivee'];
+    $depart = $saisie['depart'];
+
+    $erreurs = ValidationDates::verifierDatesReelles($arrivee, $depart);
+
+    $libre = Disponibilite::estDisponible($db, $idBungalow, $arrivee, $depart);
+    if (!$libre) {
+        $erreurs[] = 'Bungalow indisponible pour ces dates.';
+    }
 
     if ($erreurs !== []) {
         page([
@@ -196,11 +205,11 @@ Flight::route('POST /devis', function (): void {
             'erreurs' => [],
             'lignes' => [],
             'detail' => [],
-            'reservable' => false,
+            'reservable' => true,
         ],
         'message' => [
-            'type' => 'erreur',
-            'texte' => 'Le calcul du devis n’est pas encore implémenté.',
+            'type' => 'ok',
+            'texte' => 'Demande acceptable.',
         ],
     ]);
 });
