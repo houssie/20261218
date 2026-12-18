@@ -1,7 +1,7 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binôme :**  RAKOTOMANGA Mialy Steeven(ETU4112) et DUPONT Houssena (ETU4179)
+**Groupe / classe :** Groupe-A 
 
 ## Répartition du travail
 

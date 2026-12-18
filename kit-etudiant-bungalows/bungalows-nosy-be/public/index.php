@@ -5,6 +5,13 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\ValidationDates;
+use Bungalows\Disponibilite;
+use Bungalows\ValidationCapacite;
+use Bungalows\ValidationSejour;
+use Bungalows\Dates;
+use Bungalows\Devis;
+use Bungalows\Tarification;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -56,5 +63,228 @@ Flight::route('GET /', fn () => page());
 //   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
+
+Flight::route('POST /devis', function (): void {
+    $saisie = demande();
+    $db = Base::ouvrir();
+    $idBungalow = $saisie['id_bungalow'];
+    $arrivee = $saisie['arrivee'];
+    $depart = $saisie['depart'];
+    $jour = jourDuFormulaire();
+
+    $erreurs = [];
+
+    // R1 : dates réelles
+    $erreurs = array_merge($erreurs, ValidationDates::verifierDatesReelles($arrivee, $depart));
+
+    // R1 : arrivée pas dans le passé
+    $erreurs = array_merge($erreurs, ValidationDates::verifierArriveeNonPassee($arrivee, $jour));
+
+    // R1 : départ strictement après l'arrivée
+    $erreurs = array_merge($erreurs, ValidationDates::verifierDepartApresArrivee($arrivee, $depart));
+
+    // R4 : durée max 30 nuits
+    $erreurs = array_merge($erreurs, ValidationSejour::verifierDureeMaximale($arrivee, $depart));
+
+    // R4 : au moins un adulte
+    $erreurs = array_merge($erreurs, ValidationSejour::verifierAuMoinsUnAdulte($saisie['adultes']));
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $erreurs = ValidationSejour::verifierDureeMaximale(
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $erreurs = Tarification::verifierDureeMinimale(
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $db = Base::ouvrir();
+    $bungalow = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
+    $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
+    $bungalow->execute();
+    $bungalow = $bungalow->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Le bungalow demandé n’existe pas.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $erreurs = ValidationCapacite::verifier(
+        $saisie['adultes'],
+        $saisie['enfants'],
+        (int) $bungalow['capacite']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $libre = Disponibilite::estDisponible(
+        $db,
+        $saisie['id_bungalow'],
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if (!$libre) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Bungalow indisponible pour ces dates.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $detail = [];
+    $sousTotal = 0;
+
+    foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+        $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+        $detail[] = [$nuit, $prix];
+        $sousTotal += $prix;
+    }
+
+    $nbNuits = count($detail);
+
+    // R8 : remise de longue durée
+    $pctLongue = Devis::remiseLongueDuree($nbNuits);
+
+    // R9 : remise de fidélité (sauf si haute saison)
+    $hauteSaison = Tarification::contientNuitHauteSaison($saisie['arrivee'], $saisie['depart']);
+    $pctFidelite = Devis::remiseFidelite($db, $saisie['email'], $jour, $hauteSaison);
+
+    // R10 : choisir la plus forte (longue durée l'emporte à égalité)
+    $choix = Devis::choisirRemise($pctLongue, $pctFidelite);
+    $pctRemise = $choix['pourcentage'];
+    $typeRemise = $choix['type'];
+
+    // Montant de la remise en ariary
+    $montantRemise = Devis::montantRemise($sousTotal, $pctRemise);
+
+    // Net = sous-total - remise
+    $net = $sousTotal - $montantRemise;
+
+    // R11 : taxe de séjour
+    $taxe = Devis::calculerTaxe($saisie['adultes'], $nbNuits);
+
+    // Total = net + taxe
+    $total = $net + $taxe;
+
+    // R12 : acompte
+    $acompte = Devis::calculerAcompte($net, $saisie['arrivee'], $jour);
+
+    $lignes = [
+        ['Nombre de nuits', $nbNuits],
+        ['Sous-total des nuits', $sousTotal],
+    ];
+
+    if ($typeRemise === 'aucune') {
+        $lignes[] = ['Remise', 'aucune'];
+    } elseif ($typeRemise === 'longue_duree') {
+        $lignes[] = ['Remise longue durée (' . $pctRemise . ' %)', $montantRemise];
+    } else {
+        $lignes[] = ['Remise fidélité (' . $pctRemise . ' %)', $montantRemise];
+    }
+
+    $lignes[] = ['Net', $net];
+    $lignes[] = ['Taxe de séjour', $taxe];
+    $lignes[] = ['Total', $total];
+    $lignes[] = ['Acompte', $acompte];
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => [],
+            'lignes' => $lignes,
+            'detail' => $detail,
+            'reservable' => true,
+        ],
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Devis calculé.',
+        ],
+    ]);
+});
+
+Flight::route('POST /reserver', function (): void {
+    $saisie = demande();
+    page([
+        'saisie' => $saisie,
+        'message' => [
+            'type' => 'erreur',
+            'texte' => 'La réservation n’est pas encore implémentée.',
+        ],
+    ]);
+});
+
+Flight::route('POST /annuler/@id', function (string $id): void {
+    page([
+        'message' => [
+            'type' => 'erreur',
+            'texte' => 'L’annulation de la réservation n’est pas encore implémentée.',
+        ],
+    ]);
+});
 
 Flight::start();
