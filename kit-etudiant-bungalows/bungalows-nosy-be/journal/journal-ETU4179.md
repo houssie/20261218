@@ -20,8 +20,11 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
 | 1 | 18/12 13h00 | 1 | Contrôle de disponibilité (R2) après validations R1/R3/R4 | `b937746` | Ylang 14-16 jan occupé ; 16-18 jan libre ; Vanille fermeture OK | Chevauchement et bornes de fermeture validés |
 | 2 | 18/12 13h15 | 1 | Correction : disponibilité vérifiée après les validations R1/R3/R4 (R2) | `b937746` | Les refus s'affichent dans le bon ordre : dates, passé, départ, durée, adulte, capacité, puis disponibilité | La disponibilité n'est plus appelée deux fois |
-| 3 | 18/12 14h00 | 2 | Calcul du devis : remise longue durée (R8), fidélité (R9), non-cumul (R10), taxe (R11), acompte (R12) | `47623a5` | Exemples A, B, C, D, D2, E, F, G : tous OK | Remise 15% à partir de 14 nuits, fidélité 5/8% sauf haute saison, non-cumul |
+| 3 | 18/12 14h00 | 2 | Remise longue durée (R8) : 10% à 7 nuits, 15% à 14 nuits | `47623a5` | Exemple B 7 nuits 10% ; F 14 nuits 15% | Implémentée dans Devis::remiseLongueDuree |
 | 4 | 18/12 14h15 | 2 | Remise fidélité (R9) : 5% (2-4 séjours), 8% (5+), 0% haute saison | `a9d745a` | faly@exemple.mg 2 séjours → 5% ; rakoto@exemple.mg 3 séjours → 5% ; faly haute saison → 0% | Implémentée dans Devis::remiseFidelite |
+| 5 | 18/12 14h30 | 2 | Choix remise non-cumul (R10) : la plus forte, longue durée l'emporte à égalité | `47623a5` | Exemple C : fidélité 8% écartée au profit de 10% durée | Implémentée dans Devis::choisirRemise |
+| 6 | 18/12 14h45 | 2 | Taxe de séjour (R11) : 2000 Ar/adulte/nuit, max 7 nuits | `47623a5` | Exemple F 14 nuits → 28000 Ar (7 nuits × 2 adultes × 2000) | Implémentée dans Devis::calculerTaxe |
+| 7 | 18/12 15h00 | 2 | Acompte (R12) : 30% net arrondi millier sup, net entier si arrivée < 7 jours | `47623a5` | Exemple G : arrivée < 7 jours → net entier 2340000 | Implémentée dans Devis::calculerAcompte |
 
 ## Relectures croisées
 
