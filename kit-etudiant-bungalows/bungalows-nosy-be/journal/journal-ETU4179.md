@@ -28,7 +28,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 
 | Niveau | Hash relu | Remarque faite à l'autre | Suite donnée (hash) |
 |---|---|---|---|
-| 1 | | | |
+| 1 | | Dates, capacité et durée bien séparées ; la capacité utilise intdiv($enfants+1, 2) pour l'arrondi supérieur | |
 | 2 | | | |
 | 3 | | | |
 
