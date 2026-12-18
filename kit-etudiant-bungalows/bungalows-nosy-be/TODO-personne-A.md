@@ -37,11 +37,11 @@ La disponibilité R2 et la réservation sécurisée R9/R15 sont réalisées par 
 
 ## R3 — Capacité
 
-- [ ] Vérifier qu’adultes et enfants sont des nombres valides
-- [ ] Vérifier qu’il n’y a pas de valeur négative
-- [ ] Calculer la capacité occupée : `adultes + plafond(enfants / 2)`
-- [ ] Comparer cette valeur avec la capacité du bungalow
-- [ ] Afficher un refus si la capacité est dépassée
+- [x] Vérifier qu’adultes et enfants sont des nombres valides
+- [x] Vérifier qu’il n’y a pas de valeur négative
+- [x] Calculer la capacité occupée : `adultes + plafond(enfants / 2)`
+- [x] Comparer cette valeur avec la capacité du bungalow
+- [x] Afficher un refus si la capacité est dépassée
 
 ## R4 — Durée et adultes
 

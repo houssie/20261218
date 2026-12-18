@@ -8,6 +8,7 @@ use Bungalows\Base;
 use Bungalows\ValidationDates;
 use Bungalows\Disponibilite;
 use Bungalows\ValidationCapacite;
+use Bungalows\ValidationSejour;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -108,6 +109,24 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
+    $erreurs = ValidationSejour::verifierDureeMaximale(
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
     $db = Base::ouvrir();
     $bungalow = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
     $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
@@ -131,6 +150,11 @@ Flight::route('POST /devis', function (): void {
         $saisie['adultes'],
         $saisie['enfants'],
         (int) $capacite
+    );
+
+    $erreurs = array_merge(
+        $erreurs,
+        ValidationSejour::verifierAuMoinsUnAdulte($saisie['adultes'])
     );
 
     if ($erreurs !== []) {
