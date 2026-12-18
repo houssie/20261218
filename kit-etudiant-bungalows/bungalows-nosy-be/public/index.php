@@ -12,6 +12,7 @@ use Bungalows\ValidationSejour;
 use Bungalows\Dates;
 use Bungalows\Devis;
 use Bungalows\Tarification;
+use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -279,6 +280,54 @@ Flight::route('POST /reserver', function (): void {
 });
 
 Flight::route('POST /annuler/@id', function (string $id): void {
+    $db = Base::ouvrir();
+    $stmt = $db->prepare('SELECT * FROM reservation WHERE id = :id');
+    $stmt->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+    $stmt->execute();
+    $reservation = $stmt->fetch();
+
+    if ($reservation === false) {
+        page(['message' => ['type' => 'erreur', 'texte' => 'Réservation inconnue.']]);
+        return;
+    }
+
+    $dateAnnulation = jourDuFormulaire();
+    $erreurs = Annulation::verifierReservation($reservation, $dateAnnulation);
+
+    if ($erreurs !== []) {
+        page([
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $resultat = Annulation::calculerResultat($reservation, $dateAnnulation);
+    $update = $db->prepare('UPDATE reservation
+        SET statut = \'ANNULEE\', penalite = :penalite,
+            remboursement = :remboursement, annulee_le = :annulee_le
+        WHERE id = :id AND statut = \'CONFIRMEE\'');
+    $update->bindValue(':penalite', $resultat['penalite'], \PDO::PARAM_INT);
+    $update->bindValue(':remboursement', $resultat['remboursement'], \PDO::PARAM_INT);
+    $update->bindValue(':annulee_le', $dateAnnulation, \PDO::PARAM_STR);
+    $update->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+    $update->execute();
+
+    page([
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Réservation annulée. Pénalité : '
+                . $resultat['penalite'] . ' Ar ; remboursement : '
+                . $resultat['remboursement'] . ' Ar ; reste dû : '
+                . $resultat['reste'] . ' Ar.',
+        ],
+    ]);
+    return;
+
     page([
         'message' => [
             'type' => 'erreur',
