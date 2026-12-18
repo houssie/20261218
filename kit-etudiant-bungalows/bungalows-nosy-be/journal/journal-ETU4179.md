@@ -21,6 +21,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 1 | 18/12 13h00 | 1 | Contrôle de disponibilité (R2) après validations R1/R3/R4 | `b937746` | Ylang 14-16 jan occupé ; 16-18 jan libre ; Vanille fermeture OK | Chevauchement et bornes de fermeture validés |
 | 2 | 18/12 13h15 | 1 | Correction : disponibilité vérifiée après les validations R1/R3/R4 (R2) | `b937746` | Les refus s'affichent dans le bon ordre : dates, passé, départ, durée, adulte, capacité, puis disponibilité | La disponibilité n'est plus appelée deux fois |
 | 3 | 18/12 14h00 | 2 | Calcul du devis : remise longue durée (R8), fidélité (R9), non-cumul (R10), taxe (R11), acompte (R12) | `47623a5` | Exemples A, B, C, D, D2, E, F, G : tous OK | Remise 15% à partir de 14 nuits, fidélité 5/8% sauf haute saison, non-cumul |
+| 4 | 18/12 14h15 | 2 | Remise fidélité (R9) : 5% (2-4 séjours), 8% (5+), 0% haute saison | `a9d745a` | faly@exemple.mg 2 séjours → 5% ; rakoto@exemple.mg 3 séjours → 5% ; faly haute saison → 0% | Implémentée dans Devis::remiseFidelite |
 
 ## Relectures croisées
 
