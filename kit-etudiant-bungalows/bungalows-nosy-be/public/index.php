@@ -12,6 +12,7 @@ use Bungalows\ValidationSejour;
 use Bungalows\Dates;
 use Bungalows\Devis;
 use Bungalows\Tarification;
+use Bungalows\Reservation;
 use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -270,13 +271,77 @@ Flight::route('POST /devis', function (): void {
 
 Flight::route('POST /reserver', function (): void {
     $saisie = demande();
-    page([
-        'saisie' => $saisie,
-        'message' => [
-            'type' => 'erreur',
-            'texte' => 'La réservation n’est pas encore implémentée.',
-        ],
-    ]);
+    $db = Base::ouvrir();
+    $idBungalow = $saisie['id_bungalow'];
+    $arrivee = $saisie['arrivee'];
+    $depart = $saisie['depart'];
+    $jour = jourDuFormulaire();
+
+    // Recalculer le devis pour obtenir net, taxe, total, acompte, detail
+    $bungalowStmt = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
+    $bungalowStmt->bindValue(':id', $idBungalow, \PDO::PARAM_INT);
+    $bungalowStmt->execute();
+    $bungalow = $bungalowStmt->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'message' => ['type' => 'erreur', 'texte' => 'Le bungalow demandé n\'existe pas.'],
+        ]);
+        return;
+    }
+
+    $detail = [];
+    $sousTotal = 0;
+    foreach (Dates::nuits($arrivee, $depart) as $nuit) {
+        $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+        $detail[] = [$nuit, $prix];
+        $sousTotal += $prix;
+    }
+
+    $nbNuits = count($detail);
+    $pctLongue = Devis::remiseLongueDuree($nbNuits);
+    $hauteSaison = Tarification::contientNuitHauteSaison($arrivee, $depart);
+    $pctFidelite = Devis::remiseFidelite($db, $saisie['email'], $jour, $hauteSaison);
+    $choix = Devis::choisirRemise($pctLongue, $pctFidelite);
+    $pctRemise = $choix['pourcentage'];
+    $montantRemise = Devis::montantRemise($sousTotal, $pctRemise);
+    $net = $sousTotal - $montantRemise;
+    $taxe = Devis::calculerTaxe($saisie['adultes'], $nbNuits);
+    $total = $net + $taxe;
+    $acompte = Devis::calculerAcompte($net, $arrivee, $jour);
+
+    $resultat = Reservation::creer(
+        $db,
+        $saisie,
+        $detail,
+        $sousTotal,
+        $nbNuits,
+        $net,
+        $taxe,
+        $total,
+        $acompte,
+        $jour
+    );
+
+    if ($resultat['ok']) {
+        page([
+            'message' => [
+                'type' => 'ok',
+                'texte' => 'Réservation enregistrée (n°' . $resultat['id'] . '). Acompte versé : ' . $acompte . ' Ar.',
+            ],
+        ]);
+    } else {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $resultat['erreurs'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+    }
 });
 
 Flight::route('POST /annuler/@id', function (string $id): void {
