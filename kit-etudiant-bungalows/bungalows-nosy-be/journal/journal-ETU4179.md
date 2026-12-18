@@ -25,6 +25,7 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | 5 | 18/12 14h30 | 2 | Choix remise non-cumul (R10) : la plus forte, longue durée l'emporte à égalité | `47623a5` | Exemple C : fidélité 8% écartée au profit de 10% durée | Implémentée dans Devis::choisirRemise |
 | 6 | 18/12 14h45 | 2 | Taxe de séjour (R11) : 2000 Ar/adulte/nuit, max 7 nuits | `47623a5` | Exemple F 14 nuits → 28000 Ar (7 nuits × 2 adultes × 2000) | Implémentée dans Devis::calculerTaxe |
 | 7 | 18/12 15h00 | 2 | Acompte (R12) : 30% net arrondi millier sup, net entier si arrivée < 7 jours | `47623a5` | Exemple G : arrivée < 7 jours → net entier 2340000 | Implémentée dans Devis::calculerAcompte |
+| 8 | 18/12 15h30 | 3 | Réservation sûre (R15) : transaction BEGIN IMMEDIATE, double réservation refusée | `d473d2b` | Ylang 20-27 jan : 1er OK, 2e refusé "Bungalow indisponible" | Classe Reservation, route POST /reserver |
 
 ## Relectures croisées
 
