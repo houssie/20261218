@@ -22,6 +22,8 @@ L’usage d’un assistant IA est déclaré ci-dessous. Le code a été relu, te
 | 8 | 18/12 13h10 | Codex, GPT-5 | Implémenter R5 avec les coefficients de saison | Gardée | Création de `Tarification::coefficientSaison()` | Bornes du 5 janvier, 1er mai, 15 juillet, 15 septembre et 15 décembre vérifiées | `dcfdb66` |
 | 9 | 18/12 13h33 | Codex, GPT-5 | Implémenter R6 avec le week-end et le prix par nuit | Gardée | Ajout du coefficient vendredi/samedi, de `prixNuit()` et du détail nuit par nuit dans `/devis` | 4 février : 180 000 Ar ; 5 février : 216 000 Ar ; 16 juillet : 324 000 Ar | `29d7b83` |
 | 10 | 18/12 13h37 | Codex, GPT-5 | Implémenter R7 sur la durée minimale | Gardée et comprise | Détection Noël, haute saison et contrôle du minimum de 5, 3 ou 1 nuit | Noël 3 nuits refusé ; haute saison 2 nuits refusé ; séjour normal accepté | `b529885` |
+| 11 | 18/12 14h52 | Codex, GPT-5 | Implémenter R13 : calculer la pénalité, le remboursement et le reste dû | Gardée | Création de `Annulation` et ajout du traitement de la route `/annuler/@id` | Net 456 000 Ar et versé 137 000 Ar : pénalités 0 %, 30 % et 70 % vérifiées | `00849fd` |
+| 12 | 18/12 14h52 | Codex, GPT-5 | Implémenter R14 : doubler les seuils pour une arrivée en haute saison | Gardée et comprise | Vérification de la saison de la nuit d’arrivée uniquement | 14 juillet à 13 jours : 30 % ; 15 juillet à 13 jours : 70 % | `00849fd` |
 
 ## Bilan personnel
 
