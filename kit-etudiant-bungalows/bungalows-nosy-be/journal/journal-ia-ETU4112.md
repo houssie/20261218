@@ -34,5 +34,5 @@ L’usage d’un assistant IA est déclaré ci-dessous. Le code a été relu, te
 
 ## Déclaration
 
-- [ ] Ce journal est complet pour tous mes usages actuels de l’IA ; je le mettrai à jour si d’autres échanges influencent le projet.
+- [x] Ce journal est complet pour tous mes usages actuels de l’IA ; je le mettrai à jour si d’autres échanges influencent le projet.
 - [x] Je peux expliquer les parties du code réalisées avec l’aide de l’IA.
