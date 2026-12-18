@@ -12,6 +12,8 @@ use Bungalows\ValidationSejour;
 use Bungalows\Dates;
 use Bungalows\Devis;
 use Bungalows\Tarification;
+use Bungalows\Reservation;
+use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -269,16 +271,128 @@ Flight::route('POST /devis', function (): void {
 
 Flight::route('POST /reserver', function (): void {
     $saisie = demande();
-    page([
-        'saisie' => $saisie,
-        'message' => [
-            'type' => 'erreur',
-            'texte' => 'La réservation n’est pas encore implémentée.',
-        ],
-    ]);
+    $db = Base::ouvrir();
+    $idBungalow = $saisie['id_bungalow'];
+    $arrivee = $saisie['arrivee'];
+    $depart = $saisie['depart'];
+    $jour = jourDuFormulaire();
+
+    // Recalculer le devis pour obtenir net, taxe, total, acompte, detail
+    $bungalowStmt = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
+    $bungalowStmt->bindValue(':id', $idBungalow, \PDO::PARAM_INT);
+    $bungalowStmt->execute();
+    $bungalow = $bungalowStmt->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'message' => ['type' => 'erreur', 'texte' => 'Le bungalow demandé n\'existe pas.'],
+        ]);
+        return;
+    }
+
+    $detail = [];
+    $sousTotal = 0;
+    foreach (Dates::nuits($arrivee, $depart) as $nuit) {
+        $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+        $detail[] = [$nuit, $prix];
+        $sousTotal += $prix;
+    }
+
+    $nbNuits = count($detail);
+    $pctLongue = Devis::remiseLongueDuree($nbNuits);
+    $hauteSaison = Tarification::contientNuitHauteSaison($arrivee, $depart);
+    $pctFidelite = Devis::remiseFidelite($db, $saisie['email'], $jour, $hauteSaison);
+    $choix = Devis::choisirRemise($pctLongue, $pctFidelite);
+    $pctRemise = $choix['pourcentage'];
+    $montantRemise = Devis::montantRemise($sousTotal, $pctRemise);
+    $net = $sousTotal - $montantRemise;
+    $taxe = Devis::calculerTaxe($saisie['adultes'], $nbNuits);
+    $total = $net + $taxe;
+    $acompte = Devis::calculerAcompte($net, $arrivee, $jour);
+
+    $resultat = Reservation::creer(
+        $db,
+        $saisie,
+        $detail,
+        $sousTotal,
+        $nbNuits,
+        $net,
+        $taxe,
+        $total,
+        $acompte,
+        $jour
+    );
+
+    if ($resultat['ok']) {
+        page([
+            'message' => [
+                'type' => 'ok',
+                'texte' => 'Réservation enregistrée (n°' . $resultat['id'] . '). Acompte versé : ' . $acompte . ' Ar.',
+            ],
+        ]);
+    } else {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $resultat['erreurs'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+    }
 });
 
 Flight::route('POST /annuler/@id', function (string $id): void {
+    $db = Base::ouvrir();
+    $stmt = $db->prepare('SELECT * FROM reservation WHERE id = :id');
+    $stmt->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+    $stmt->execute();
+    $reservation = $stmt->fetch();
+
+    if ($reservation === false) {
+        page(['message' => ['type' => 'erreur', 'texte' => 'Réservation inconnue.']]);
+        return;
+    }
+
+    $dateAnnulation = jourDuFormulaire();
+    $erreurs = Annulation::verifierReservation($reservation, $dateAnnulation);
+
+    if ($erreurs !== []) {
+        page([
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $resultat = Annulation::calculerResultat($reservation, $dateAnnulation);
+    $update = $db->prepare('UPDATE reservation
+        SET statut = \'ANNULEE\', penalite = :penalite,
+            remboursement = :remboursement, annulee_le = :annulee_le
+        WHERE id = :id AND statut = \'CONFIRMEE\'');
+    $update->bindValue(':penalite', $resultat['penalite'], \PDO::PARAM_INT);
+    $update->bindValue(':remboursement', $resultat['remboursement'], \PDO::PARAM_INT);
+    $update->bindValue(':annulee_le', $dateAnnulation, \PDO::PARAM_STR);
+    $update->bindValue(':id', (int) $id, \PDO::PARAM_INT);
+    $update->execute();
+
+    page([
+        'message' => [
+            'type' => 'ok',
+            'texte' => 'Réservation annulée. Pénalité : '
+                . $resultat['penalite'] . ' Ar ; remboursement : '
+                . $resultat['remboursement'] . ' Ar ; reste dû : '
+                . $resultat['reste'] . ' Ar.',
+        ],
+    ]);
+    return;
+
     page([
         'message' => [
             'type' => 'erreur',
