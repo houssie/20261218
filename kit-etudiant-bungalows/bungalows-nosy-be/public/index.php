@@ -9,6 +9,8 @@ use Bungalows\ValidationDates;
 use Bungalows\Disponibilite;
 use Bungalows\ValidationCapacite;
 use Bungalows\ValidationSejour;
+use Bungalows\Dates;
+use Bungalows\Tarification;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -86,25 +88,23 @@ Flight::route('POST /devis', function (): void {
     // R4 : au moins un adulte
     $erreurs = array_merge($erreurs, ValidationSejour::verifierAuMoinsUnAdulte($saisie['adultes']));
 
-    // R3 : capacité
-    $stmt = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
-    $stmt->bindValue(':id', $idBungalow, \PDO::PARAM_INT);
-    $stmt->execute();
-    $capacite = $stmt->fetchColumn();
-
-    if ($capacite === false) {
-        $erreurs[] = 'Le bungalow demandé n’existe pas.';
-    } else {
-        $erreurs = array_merge($erreurs, ValidationCapacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite));
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
     }
 
-    // R2 : disponibilité (uniquement si la demande est valide)
-    if ($erreurs === [] && $capacite !== false) {
-        $libre = Disponibilite::estDisponible($db, $idBungalow, $arrivee, $depart);
-        if (!$libre) {
-            $erreurs[] = 'Bungalow indisponible pour ces dates.';
-        }
-    }
+    $erreurs = ValidationSejour::verifierDureeMaximale(
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
 
     if ($erreurs !== []) {
         page([
@@ -119,12 +119,97 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
+    $erreurs = Tarification::verifierDureeMinimale(
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $db = Base::ouvrir();
+    $bungalow = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
+    $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
+    $bungalow->execute();
+    $bungalow = $bungalow->fetch();
+
+    if ($bungalow === false) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Le bungalow demandé n’existe pas.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $erreurs = ValidationCapacite::verifier(
+        $saisie['adultes'],
+        $saisie['enfants'],
+        (int) $bungalow['capacite']
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $libre = Disponibilite::estDisponible(
+        $db,
+        $saisie['id_bungalow'],
+        $saisie['arrivee'],
+        $saisie['depart']
+    );
+
+    if (!$libre) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => ['Bungalow indisponible pour ces dates.'],
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    $detail = [];
+    $sousTotal = 0;
+
+    foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+        $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+        $detail[] = [$nuit, $prix];
+        $sousTotal += $prix;
+    }
+
     page([
         'saisie' => $saisie,
         'resultat' => [
             'erreurs' => [],
-            'lignes' => [],
-            'detail' => [],
+            'lignes' => [['Sous-total des nuits', $sousTotal]],
+            'detail' => $detail,
             'reservable' => true,
         ],
         'message' => [
