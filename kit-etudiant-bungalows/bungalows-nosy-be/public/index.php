@@ -10,6 +10,7 @@ use Bungalows\Disponibilite;
 use Bungalows\ValidationCapacite;
 use Bungalows\ValidationSejour;
 use Bungalows\Dates;
+use Bungalows\Devis;
 use Bungalows\Tarification;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
@@ -204,17 +205,64 @@ Flight::route('POST /devis', function (): void {
         $sousTotal += $prix;
     }
 
+    $nbNuits = count($detail);
+
+    // R8 : remise de longue durée
+    $pctLongue = Devis::remiseLongueDuree($nbNuits);
+
+    // R9 : remise de fidélité (sauf si haute saison)
+    $hauteSaison = Tarification::contientNuitHauteSaison($saisie['arrivee'], $saisie['depart']);
+    $pctFidelite = Devis::remiseFidelite($db, $saisie['email'], $jour, $hauteSaison);
+
+    // R10 : choisir la plus forte (longue durée l'emporte à égalité)
+    $choix = Devis::choisirRemise($pctLongue, $pctFidelite);
+    $pctRemise = $choix['pourcentage'];
+    $typeRemise = $choix['type'];
+
+    // Montant de la remise en ariary
+    $montantRemise = Devis::montantRemise($sousTotal, $pctRemise);
+
+    // Net = sous-total - remise
+    $net = $sousTotal - $montantRemise;
+
+    // R11 : taxe de séjour
+    $taxe = Devis::calculerTaxe($saisie['adultes'], $nbNuits);
+
+    // Total = net + taxe
+    $total = $net + $taxe;
+
+    // R12 : acompte
+    $acompte = Devis::calculerAcompte($net, $saisie['arrivee'], $jour);
+
+    $lignes = [
+        ['Nombre de nuits', $nbNuits],
+        ['Sous-total des nuits', $sousTotal],
+    ];
+
+    if ($typeRemise === 'aucune') {
+        $lignes[] = ['Remise', 'aucune'];
+    } elseif ($typeRemise === 'longue_duree') {
+        $lignes[] = ['Remise longue durée (' . $pctRemise . ' %)', $montantRemise];
+    } else {
+        $lignes[] = ['Remise fidélité (' . $pctRemise . ' %)', $montantRemise];
+    }
+
+    $lignes[] = ['Net', $net];
+    $lignes[] = ['Taxe de séjour', $taxe];
+    $lignes[] = ['Total', $total];
+    $lignes[] = ['Acompte', $acompte];
+
     page([
         'saisie' => $saisie,
         'resultat' => [
             'erreurs' => [],
-            'lignes' => [['Sous-total des nuits', $sousTotal]],
+            'lignes' => $lignes,
             'detail' => $detail,
             'reservable' => true,
         ],
         'message' => [
             'type' => 'ok',
-            'texte' => 'Demande acceptable.',
+            'texte' => 'Devis calculé.',
         ],
     ]);
 });
