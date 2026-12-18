@@ -5,6 +5,7 @@ declare(strict_types=1);
 require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
+use Bungalows\ValidationDates;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -56,5 +57,59 @@ Flight::route('GET /', fn () => page());
 //   POST /devis          calcule et affiche le devis, ou les refus
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation
+
+// TODO : remplacer les messages temporaires par les services métier de src/.
+Flight::route('POST /devis', function (): void {
+    $saisie = demande();
+    $erreurs = ValidationDates::verifierDatesReelles($saisie['arrivee'], $saisie['depart']);
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $saisie,
+            'resultat' => [
+                'erreurs' => $erreurs,
+                'lignes' => [],
+                'detail' => [],
+                'reservable' => false,
+            ],
+        ]);
+        return;
+    }
+
+    page([
+        'saisie' => $saisie,
+        'resultat' => [
+            'erreurs' => [],
+            'lignes' => [],
+            'detail' => [],
+            'reservable' => false,
+        ],
+        'message' => [
+            'type' => 'erreur',
+            'texte' => 'Le calcul du devis n’est pas encore implémenté.',
+        ],
+    ]);
+});
+
+Flight::route('POST /reserver', function (): void {
+    $saisie = demande();
+
+    page([
+        'saisie' => $saisie,
+        'message' => [
+            'type' => 'erreur',
+            'texte' => 'La réservation n’est pas encore implémentée.',
+        ],
+    ]);
+});
+
+Flight::route('POST /annuler/@id', function (string $id): void {
+    page([
+        'message' => [
+            'type' => 'erreur',
+            'texte' => 'L’annulation de la réservation n’est pas encore implémentée.',
+        ],
+    ]);
+});
 
 Flight::start();
