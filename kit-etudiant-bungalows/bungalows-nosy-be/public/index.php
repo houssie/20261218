@@ -93,7 +93,6 @@ Flight::route('POST /devis', function (): void {
 
 Flight::route('POST /reserver', function (): void {
     $saisie = demande();
-
     page([
         'saisie' => $saisie,
         'message' => [
