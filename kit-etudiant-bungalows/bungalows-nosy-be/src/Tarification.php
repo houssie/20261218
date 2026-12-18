@@ -34,4 +34,41 @@ final class Tarification
 
         return 100;
     }
+
+    /** Retourne 120 pour une nuit de vendredi/samedi, sinon 100. */
+    public static function coefficientWeekEnd(string $date): int
+    {
+        $jour = Dates::lire($date);
+
+        if ($jour === null) {
+            throw new InvalidArgumentException('Date invalide pour déterminer le week-end.');
+        }
+
+        $numeroJour = (int) $jour->format('N');
+
+        return $numeroJour >= 5 && $numeroJour <= 6 ? 120 : 100;
+    }
+
+    /** Calcule le prix arrondi d'une nuit selon sa saison et son jour. */
+    public static function prixNuit(int $prixBase, string $date): int
+    {
+        $coefficient = self::coefficientSaison($date) * self::coefficientWeekEnd($date);
+
+        // Le + 5000 réalise un arrondi à l'ariary près, avec 0,5 vers le haut.
+        return intdiv($prixBase * $coefficient + 5000, 10000);
+    }
+
+    /** Indique si le séjour contient une nuit du 24 décembre au 1er janvier inclus. */
+    public static function contientNuitDeNoel(string $arrivee, string $depart): bool
+    {
+        foreach (Dates::nuits($arrivee, $depart) as $nuit) {
+            $moisJour = substr($nuit, 5);
+
+            if ($moisJour >= '12-24' || $moisJour <= '01-01') {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

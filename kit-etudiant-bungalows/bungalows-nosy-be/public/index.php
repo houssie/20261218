@@ -9,6 +9,8 @@ use Bungalows\ValidationDates;
 use Bungalows\Disponibilite;
 use Bungalows\ValidationCapacite;
 use Bungalows\ValidationSejour;
+use Bungalows\Dates;
+use Bungalows\Tarification;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -137,12 +139,12 @@ Flight::route('POST /devis', function (): void {
     }
 
     $db = Base::ouvrir();
-    $bungalow = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
+    $bungalow = $db->prepare('SELECT capacite, prix_base FROM bungalow WHERE id = :id');
     $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
     $bungalow->execute();
-    $capacite = $bungalow->fetchColumn();
+    $bungalow = $bungalow->fetch();
 
-    if ($capacite === false) {
+    if ($bungalow === false) {
         page([
             'saisie' => $saisie,
             'resultat' => [
@@ -158,7 +160,7 @@ Flight::route('POST /devis', function (): void {
     $erreurs = ValidationCapacite::verifier(
         $saisie['adultes'],
         $saisie['enfants'],
-        (int) $capacite
+        (int) $bungalow['capacite']
     );
 
     $erreurs = array_merge(
@@ -199,12 +201,21 @@ Flight::route('POST /devis', function (): void {
         return;
     }
 
+    $detail = [];
+    $sousTotal = 0;
+
+    foreach (Dates::nuits($saisie['arrivee'], $saisie['depart']) as $nuit) {
+        $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+        $detail[] = [$nuit, $prix];
+        $sousTotal += $prix;
+    }
+
     page([
         'saisie' => $saisie,
         'resultat' => [
             'erreurs' => [],
-            'lignes' => [],
-            'detail' => [],
+            'lignes' => [['Sous-total des nuits', $sousTotal]],
+            'detail' => $detail,
             'reservable' => true,
         ],
         'message' => [
