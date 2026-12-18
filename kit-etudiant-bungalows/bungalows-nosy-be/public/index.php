@@ -67,130 +67,50 @@ Flight::route('POST /devis', function (): void {
     $idBungalow = $saisie['id_bungalow'];
     $arrivee = $saisie['arrivee'];
     $depart = $saisie['depart'];
+    $jour = jourDuFormulaire();
 
-    $erreurs = ValidationDates::verifierDatesReelles($arrivee, $depart);
+    $erreurs = [];
 
-    $libre = Disponibilite::estDisponible($db, $idBungalow, $arrivee, $depart);
-    if (!$libre) {
-        $erreurs[] = 'Bungalow indisponible pour ces dates.';
-    }
+    // R1 : dates réelles
+    $erreurs = array_merge($erreurs, ValidationDates::verifierDatesReelles($arrivee, $depart));
 
-    if ($erreurs !== []) {
-        page([
-            'saisie' => $saisie,
-            'resultat' => [
-                'erreurs' => $erreurs,
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
+    // R1 : arrivée pas dans le passé
+    $erreurs = array_merge($erreurs, ValidationDates::verifierArriveeNonPassee($arrivee, $jour));
 
-    $erreurs = ValidationDates::verifierArriveeNonPassee($saisie['arrivee'], jourDuFormulaire());
+    // R1 : départ strictement après l'arrivée
+    $erreurs = array_merge($erreurs, ValidationDates::verifierDepartApresArrivee($arrivee, $depart));
 
-    if ($erreurs !== []) {
-        page([
-            'saisie' => $saisie,
-            'resultat' => [
-                'erreurs' => $erreurs,
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
+    // R4 : durée max 30 nuits
+    $erreurs = array_merge($erreurs, ValidationSejour::verifierDureeMaximale($arrivee, $depart));
 
-    $erreurs = ValidationDates::verifierDepartApresArrivee($saisie['arrivee'], $saisie['depart']);
+    // R4 : au moins un adulte
+    $erreurs = array_merge($erreurs, ValidationSejour::verifierAuMoinsUnAdulte($saisie['adultes']));
 
-    if ($erreurs !== []) {
-        page([
-            'saisie' => $saisie,
-            'resultat' => [
-                'erreurs' => $erreurs,
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
-
-    $erreurs = ValidationSejour::verifierDureeMaximale(
-        $saisie['arrivee'],
-        $saisie['depart']
-    );
-
-    if ($erreurs !== []) {
-        page([
-            'saisie' => $saisie,
-            'resultat' => [
-                'erreurs' => $erreurs,
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
-
-    $db = Base::ouvrir();
-    $bungalow = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
-    $bungalow->bindValue(':id', $saisie['id_bungalow'], \PDO::PARAM_INT);
-    $bungalow->execute();
-    $capacite = $bungalow->fetchColumn();
+    // R3 : capacité
+    $stmt = $db->prepare('SELECT capacite FROM bungalow WHERE id = :id');
+    $stmt->bindValue(':id', $idBungalow, \PDO::PARAM_INT);
+    $stmt->execute();
+    $capacite = $stmt->fetchColumn();
 
     if ($capacite === false) {
-        page([
-            'saisie' => $saisie,
-            'resultat' => [
-                'erreurs' => ['Le bungalow demandé n’existe pas.'],
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
+        $erreurs[] = 'Le bungalow demandé n’existe pas.';
+    } else {
+        $erreurs = array_merge($erreurs, ValidationCapacite::verifier($saisie['adultes'], $saisie['enfants'], (int) $capacite));
     }
 
-    $erreurs = ValidationCapacite::verifier(
-        $saisie['adultes'],
-        $saisie['enfants'],
-        (int) $capacite
-    );
-
-    $erreurs = array_merge(
-        $erreurs,
-        ValidationSejour::verifierAuMoinsUnAdulte($saisie['adultes'])
-    );
+    // R2 : disponibilité (uniquement si la demande est valide)
+    if ($erreurs === [] && $capacite !== false) {
+        $libre = Disponibilite::estDisponible($db, $idBungalow, $arrivee, $depart);
+        if (!$libre) {
+            $erreurs[] = 'Bungalow indisponible pour ces dates.';
+        }
+    }
 
     if ($erreurs !== []) {
         page([
             'saisie' => $saisie,
             'resultat' => [
                 'erreurs' => $erreurs,
-                'lignes' => [],
-                'detail' => [],
-                'reservable' => false,
-            ],
-        ]);
-        return;
-    }
-
-    $libre = Disponibilite::estDisponible(
-        $db,
-        $saisie['id_bungalow'],
-        $saisie['arrivee'],
-        $saisie['depart']
-    );
-
-    if (!$libre) {
-        page([
-            'saisie' => $saisie,
-            'resultat' => [
-                'erreurs' => ['Bungalow indisponible pour ces dates.'],
                 'lignes' => [],
                 'detail' => [],
                 'reservable' => false,
